@@ -6,9 +6,10 @@
 
 A deterministic, pure-stdlib Python bot that paper-trades pump.fun coins on
 the make.fun replay harness: it waits for a young coin to prove demand (3.5x
-its opening price, at least three buyers, 0.3 SOL of buy volume), buys the
-15% pullback from the peak instead of chasing the spike, and exits by fixed
-take-profit, stop-loss, trailing and time-stop rules. See STRATEGY.md.
+its opening price, at least three buyers, 0.3 SOL of buy volume), buys a
+shallow 13-20% pullback from the peak instead of chasing the spike (deeper
+falls are breakdowns, not dips), and exits by fixed take-profit, stop-loss,
+trailing and time-stop rules. See STRATEGY.md.
 
 ## Run it
 

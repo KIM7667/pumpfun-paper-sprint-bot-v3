@@ -4,9 +4,10 @@ Pure standard library, deterministic: no clock, no environment, no randomness.
 
 Strategy in one line: do not chase the first spike. A young coin that has
 already run to 3.5x its opening price with at least three distinct buyers and
-0.3 SOL of buy volume has proved real interest; buy it only after it pulls
-back 15% from its peak, then leave by fixed rules (take profit +40%, stop
-loss -5%, a trailing exit once +30% is reached, or a 7200-slot time stop).
+0.3 SOL of buy volume has proved real interest; buy it only on a shallow
+pullback, 13-20% below its peak (a deeper fall is a breakdown, not a dip),
+then leave by fixed rules (take profit +40%, stop loss -5%, a trailing exit
+once +30% is reached and 17% is given back, or a 7200-slot time stop).
 
 The wire protocol is implemented here directly: newline-delimited JSON on
 stdin (hello, then batches, then done) and one reply line per batch on
@@ -17,17 +18,18 @@ import json
 import sys
 
 LAMPORTS = 1_000_000_000
-STAKE = LAMPORTS // 2              # 0.50 SOL per entry
+STAKE = LAMPORTS * 3 // 4          # 0.75 SOL per entry
 MIN_BUY = LAMPORTS // 100          # 0.01 SOL: also the round-trip guardrail floor
 ARM_MULTIPLE = 3.5                 # peak must reach 3.5x the opening price
-PULLBACK = 0.85                    # buy at or below 85% of the peak
+PULLBACK = 0.87                    # buy at or below 87% of the peak
+PULLBACK_FLOOR = 0.80              # but not below 80%: deeper is a breakdown, not a dip
 MIN_BUYERS = 3
 MIN_BUY_VOLUME = 300_000_000       # 0.30 SOL of cumulative buy volume
 MAX_AGE_SLOTS = 3600               # only enter young coins
 TAKE_PROFIT = 1.40
 STOP_LOSS = 0.95
 TRAIL_ARM = 1.30
-TRAIL_GIVEBACK = 0.85
+TRAIL_GIVEBACK = 0.83              # once +30% is seen, a 17% giveback from the high exits
 MAX_HOLD_SLOTS = 7200
 SLIPPAGE_BPS = 10_000
 
@@ -180,6 +182,8 @@ class Bot:
             if slot - coin.created > MAX_AGE_SLOTS:
                 continue
             if coin.price <= 0 or coin.price > coin.peak * PULLBACK:
+                continue
+            if coin.price < coin.peak * PULLBACK_FLOOR:
                 continue
             armed.append((-(coin.peak / coin.open_price), mint))
         armed.sort()
